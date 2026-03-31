@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>India AI - Universal Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        /* Layout & Mobile Safety */
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+        #app-root { height: 100%; display: flex; flex-direction: column; }
+        
+        .markdown-body pre { background: #f1f5f9; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin: 0.5rem 0; }
+        .dark .markdown-body pre { background: #1e293b; }
+        
+        #loading {
+            position: fixed; inset: 0; background: white; z-index: 9999;
+            display: flex; align-items: center; justify-content: center; font-family: sans-serif;
+        }
+        .dark #loading { background: #0f172a; color: white; }
+
+        .sidebar-transition { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .input-container { padding-bottom: env(safe-area-inset-bottom); }
+
+        /* India AI Gradient Branding */
+        .brand-gradient {
+            background: linear-gradient(90deg, #FF9933, #138808);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+    <div id="loading">
+        <div class="flex flex-col items-center">
+            <div class="w-12 h-12 border-4 border-orange-500 border-t-green-600 rounded-full animate-spin"></div>
+            <p class="mt-4 font-medium tracking-wide">India AI Initializing...</p>
+        </div>
+    </div>
+
+    <div id="app-root" class="hidden">
+        <header class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 z-20">
+            <div class="flex items-center gap-3">
+                <button id="sidebarToggle" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg lg:hidden">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center text-white font-bold text-xs">IN</div>
+                    <h1 class="text-xl font-bold brand-gradient">India AI</h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="themeToggle" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
+                    <i class="fas fa-moon dark:hidden"></i>
+                    <i class="fas fa-sun hidden dark:block"></i>
+                </button>
+                <button id="settingsToggle" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden relative">
+            <aside id="sidebar" class="sidebar-transition absolute lg:relative z-30 w-72 h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 -translate-x-full lg:translate-x-0">
+                <div class="p-4 h-full flex flex-col">
+                    <button id="newChatBtn" class="w-full flex items-center justify-center gap-2 p-3 mb-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all border border-slate-200 dark:border-slate-700">
+                        <i class="fas fa-plus text-xs"></i>
+                        <span class="font-medium">New Chat</span>
+                    </button>
+                    
+                    <div id="chatHistory" class="flex-1 overflow-y-auto space-y-1 pr-2">
+                        </div>
+                </div>
+            </aside>
+
+            <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-20 hidden lg:hidden"></div>
+
+            <main class="flex-1 flex flex-col min-w-0 bg-white dark:bg-slate-950 relative">
+                <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-6">
+                    <div id="welcomeScreen" class="h-full flex flex-col items-center justify-center text-center p-6 space-y-4">
+                        <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-orange-400 to-green-500 flex items-center justify-center text-white shadow-lg">
+                            <i class="fas fa-microchip text-4xl"></i>
+                        </div>
+                        <h2 class="text-3xl font-bold tracking-tight">Namaste, I am India AI</h2>
+                        <p class="text-slate-500 max-w-sm">Your intelligent companion for ideas, code, and conversation. Please set your API key to begin.</p>
+                    </div>
+                </div>
+
+                <div class="input-container p-4">
+                    <div class="max-w-4xl mx-auto relative">
+                        <textarea id="userInput" rows="1" placeholder="Ask India AI anything..." 
+                            class="w-full p-4 pr-14 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-orange-500/50 outline-none resize-none shadow-sm"
+                        ></textarea>
+                        <button id="sendBtn" class="absolute right-3 bottom-3 p-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl transition-all">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <div id="settingsModal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+            <div class="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                    <h3 class="text-xl font-bold">India AI Configuration</h3>
+                    <button class="close-modal p-2"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">OpenRouter API Key</label>
+                        <input type="password" id="apiKeyInput" class="w-full p-3 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none focus:ring-2 focus:ring-orange-500/50" placeholder="sk-or-...">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Model Selection</label>
+                        <input type="text" id="modelInput" class="w-full p-3 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none focus:ring-2 focus:ring-orange-500/50" placeholder="deepseek/deepseek-r1:free">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">System Personality</label>
+                        <textarea id="systemPromptInput" rows="3" class="w-full p-3 rounded-xl border dark:bg-slate-800 dark:border-slate-700 outline-none focus:ring-2 focus:ring-orange-500/50" placeholder="You are India AI..."></textarea>
+                    </div>
+                    <button id="saveSettings" class="w-full py-4 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-all shadow-lg">
+                        Save & Initialize
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // State
+            const state = {
+                chats: JSON.parse(localStorage.getItem('india_ai_chats') || '[]'),
+                currentChatId: null,
+                settings: JSON.parse(localStorage.getItem('india_ai_settings') || JSON.stringify({
+                    apiKey: '',
+                    model: 'deepseek/deepseek-r1:free',
+                    systemPrompt: 'You are India AI, a highly intelligent and helpful assistant.',
+                    darkMode: false
+                }))
+            };
+
+            const dom = {
+                appRoot: document.getElementById('app-root'),
+                loader: document.getElementById('loading'),
+                sidebar: document.getElementById('sidebar'),
+                sidebarToggle: document.getElementById('sidebarToggle'),
+                sidebarOverlay: document.getElementById('sidebarOverlay'),
+                messagesContainer: document.getElementById('messagesContainer'),
+                chatHistory: document.getElementById('chatHistory'),
+                userInput: document.getElementById('userInput'),
+                sendBtn: document.getElementById('sendBtn'),
+                newChatBtn: document.getElementById('newChatBtn'),
+                themeToggle: document.getElementById('themeToggle'),
+                settingsToggle: document.getElementById('settingsToggle'),
+                settingsModal: document.getElementById('settingsModal'),
+                saveSettings: document.getElementById('saveSettings'),
+                apiKeyInput: document.getElementById('apiKeyInput'),
+                modelInput: document.getElementById('modelInput'),
+                systemPromptInput: document.getElementById('systemPromptInput'),
+                welcomeScreen: document.getElementById('welcomeScreen')
+            };
+
+            function init() {
+                if (state.settings.darkMode) document.documentElement.classList.add('dark');
+                dom.apiKeyInput.value = state.settings.apiKey;
+                dom.modelInput.value = state.settings.model;
+                dom.systemPromptInput.value = state.settings.systemPrompt;
+                renderHistory();
+                setupEvents();
+                dom.loader.classList.add('hidden');
+                dom.appRoot.classList.remove('hidden');
+                updateMobileHeight();
+            }
+
+            function updateMobileHeight() {
+                document.body.style.height = `${window.innerHeight}px`;
+            }
+
+            function save() {
+                localStorage.setItem('india_ai_chats', JSON.stringify(state.chats));
+                localStorage.setItem('india_ai_settings', JSON.stringify(state.settings));
+            }
+
+            function renderHistory() {
+                dom.chatHistory.innerHTML = '';
+                state.chats.forEach(chat => {
+                    const isActive = state.currentChatId === chat.id;
+                    const el = document.createElement('div');
+                    el.className = `group flex items-center justify-between p-3 rounded-xl cursor-pointer mb-1 transition-all ${isActive ? 'bg-orange-50 dark:bg-orange-900/10 text-orange-600' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+                    el.onclick = () => { state.currentChatId = chat.id; renderMessages(); if(window.innerWidth < 1024) toggleSidebar(false); };
+                    el.innerHTML = `
+                        <span class="truncate text-sm font-medium pr-2">${chat.title}</span>
+                        <button class="opacity-0 group-hover:opacity-100 p-1 hover:text-red-500" onclick="event.stopPropagation(); deleteChat('${chat.id}')">
+                            <i class="fas fa-trash-alt text-[10px]"></i>
+                        </button>`;
+                    dom.chatHistory.appendChild(el);
+                });
+            }
+
+            function deleteChat(id) {
+                state.chats = state.chats.filter(c => c.id !== id);
+                if (state.currentChatId === id) state.currentChatId = null;
+                save(); renderHistory(); renderMessages();
+            }
+
+            function renderMessages() {
+                const chat = state.chats.find(c => c.id === state.currentChatId);
+                dom.messagesContainer.innerHTML = '';
+                if (!chat || chat.messages.length === 0) {
+                    dom.messagesContainer.appendChild(dom.welcomeScreen);
+                    dom.welcomeScreen.style.display = 'flex';
+                    return;
+                }
+                dom.welcomeScreen.style.display = 'none';
+                chat.messages.forEach(m => appendUI(m.role, m.content));
+                dom.messagesContainer.scrollTo(0, dom.messagesContainer.scrollHeight);
+            }
+
+            function appendUI(role, text) {
+                const isUser = role === 'user';
+                const div = document.createElement('div');
+                div.className = `flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`;
+                const inner = document.createElement('div');
+                inner.className = `max-w-[90%] p-4 rounded-2xl ${isUser ? 'bg-orange-500 text-white rounded-tr-none' : 'bg-slate-100 dark:bg-slate-800 rounded-tl-none shadow-sm'}`;
+                inner.innerHTML = `<div class="markdown-body text-sm">${marked.parse(text)}</div>`;
+                div.appendChild(inner);
+                dom.messagesContainer.appendChild(div);
+                return inner.querySelector('.markdown-body');
+            }
+
+            async function handleSend() {
+                const val = dom.userInput.value.trim();
+                if (!val || !state.settings.apiKey) return;
+
+                if (!state.currentChatId) {
+                    const id = Date.now().toString();
+                    state.chats.unshift({ id, title: val.substring(0, 25), messages: [], systemPrompt: state.settings.systemPrompt });
+                    state.currentChatId = id;
+                }
+
+                const chat = state.chats.find(c => c.id === state.currentChatId);
+                chat.messages.push({ role: 'user', content: val });
+                dom.userInput.value = '';
+                dom.userInput.style.height = 'auto';
+                renderMessages();
+
+                const streamSlot = appendUI('assistant', '...');
+                dom.messagesContainer.scrollTo(0, dom.messagesContainer.scrollHeight);
+
+                try {
+                    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${state.settings.apiKey}`, "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            model: state.settings.model,
+                            messages: [{role: "system", content: chat.systemPrompt}, ...chat.messages],
+                            stream: true
+                        })
+                    });
+
+                    const reader = res.body.getReader();
+                    let full = '';
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        const chunks = new TextDecoder().decode(value).split('\n');
+                        for (const chunk of chunks) {
+                            if (chunk.startsWith('data: ')) {
+                                try {
+                                    const data = JSON.parse(chunk.slice(6));
+                                    full += data.choices[0].delta?.content || '';
+                                    streamSlot.innerHTML = marked.parse(full);
+                                    dom.messagesContainer.scrollTo(0, dom.messagesContainer.scrollHeight);
+                                } catch(e){}
+                            }
+                        }
+                    }
+                    chat.messages.push({ role: 'assistant', content: full });
+                    save(); renderHistory();
+                } catch (e) {
+                    streamSlot.innerHTML = "Error connecting to India AI nodes.";
+                }
+            }
+
+            function toggleSidebar(open) {
+                dom.sidebar.classList.toggle('-translate-x-full', !open);
+                dom.sidebarOverlay.classList.toggle('hidden', !open);
+            }
+
+            function setupEvents() {
+                dom.sidebarToggle.onclick = () => toggleSidebar(true);
+                dom.sidebarOverlay.onclick = () => toggleSidebar(false);
+                dom.newChatBtn.onclick = () => { state.currentChatId = null; renderMessages(); if(window.innerWidth < 1024) toggleSidebar(false); };
+                dom.sendBtn.onclick = handleSend;
+                dom.userInput.oninput = () => { dom.userInput.style.height = 'auto'; dom.userInput.style.height = dom.userInput.scrollHeight + 'px'; };
+                dom.userInput.onkeydown = (e) => { if(e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) { e.preventDefault(); handleSend(); }};
+                dom.themeToggle.onclick = () => { state.settings.darkMode = !state.settings.darkMode; document.documentElement.classList.toggle('dark'); save(); };
+                dom.settingsToggle.onclick = () => dom.settingsModal.classList.remove('hidden');
+                document.querySelectorAll('.close-modal').forEach(b => b.onclick = () => dom.settingsModal.classList.add('hidden'));
+                dom.saveSettings.onclick = () => {
+                    state.settings.apiKey = dom.apiKeyInput.value;
+                    state.settings.model = dom.modelInput.value;
+                    state.settings.systemPrompt = dom.systemPromptInput.value;
+                    save(); dom.settingsModal.classList.add('hidden');
+                };
+                window.addEventListener('resize', updateMobileHeight);
+            }
+
+            init();
+        })();
+    </script>
+</body>
+  </html>
+
